@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Save Paris — 60s Challenge</title>
+  <style>
+    :root{
+      --bg1:#070a12;
+      --bg2:#0b1635;
+      --card:#0f1b3aee;
+      --text:#eaf0ff;
+      --muted:#b8c4ff;
+      --good:#2ee59d;
+      --bad:#ff4d6d;
+      --warn:#ffd166;
+      --line:#2a3a73;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 70% 20%, #1b3a8a33 0%, transparent 60%),
+        radial-gradient(900px 600px at 20% 10%, #7c2ae833 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      overflow:hidden;
+    }
+
+    /* Subtle "Paris skyline" vibe with CSS shapes */
+    .skyline{
+      position:fixed; inset:auto 0 0 0; height:36vh; pointer-events:none;
+      background:
+        linear-gradient(180deg, transparent 0%, #00000055 70%, #000000aa 100%);
+    }
+    .buildings{
+      position:absolute; inset:auto 0 0 0; height:28vh;
+      background:
+        linear-gradient(180deg, transparent 0%, transparent 30%, #00000066 30%, #000000cc 100%);
+      filter: blur(0.2px);
+      opacity:.9;
+    }
+    .buildings::before{
+      content:"";
+      position:absolute; bottom:0; left:0; right:0; height:100%;
+      background:
+        linear-gradient(90deg,
+          #0a0f1f 0 6%, transparent 6% 8%,
+          #0a0f1f 8% 16%, transparent 16% 18%,
+          #0a0f1f 18% 28%, transparent 28% 30%,
+          #0a0f1f 30% 42%, transparent 42% 44%,
+          #0a0f1f 44% 55%, transparent 55% 57%,
+          #0a0f1f 57% 70%, transparent 70% 72%,
+          #0a0f1f 72% 84%, transparent 84% 86%,
+          #0a0f1f 86% 100%
+        );
+      opacity:.85;
+    }
+    .eiffel{
+      position:absolute; bottom:5vh; left:72%;
+      width:70px; height:150px;
+      transform: translateX(-50%);
+      opacity:.9;
+    }
+    .eiffel:before, .eiffel:after{
+      content:"";
+      position:absolute; left:50%; transform:translateX(-50%);
+      background:#0a0f1f;
+      border-radius:6px;
+    }
+    .eiffel:before{
+      bottom:0; width:56px; height:120px;
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    }
+    .eiffel:after{
+      bottom:116px; width:18px; height:34px;
+      clip-path: polygon(50% 0%, 25% 100%, 75% 100%);
+    }
+
+    .wrap{
+      position:relative;
+      width:min(980px, 92vw);
+      margin: 24px auto;
+      z-index:2;
+    }
+
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      justify-content:space-between;
+      padding:16px 18px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background: #0b1430cc;
+      backdrop-filter: blur(10px);
+    }
+    .title{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .title h1{
+      margin:0;
+      font-size:18px;
+      letter-spacing:.5px;
+    }
+    .title .sub{
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .hud{
+      display:flex;
+      gap:14px;
+      align-items:center;
+    }
+    .timer{
+      min-width:88px;
+      text-align:center;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background: #0f1b3acc;
+    }
+    .timer .num{
+      font-size:22px;
+      font-weight:800;
+      line-height:1.1;
+    }
+    .timer .lab{
+      font-size:11px;
+      color:var(--muted);
+    }
+
+    .status{
+      width:220px;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#0f1b3acc;
+    }
+    .status .lab{font-size:11px;color:var(--muted);margin-bottom:6px}
+    .bar{
+      height:10px;
+      width:100%;
+      border-radius:999px;
+      background:#13224b;
+      overflow:hidden;
+      border:1px solid #203466;
+    }
+    .bar > div{
+      height:100%;
+      width:100%;
+      background: linear-gradient(90deg, var(--good), var(--warn), var(--bad));
+      transform-origin:left;
+      transform: scaleX(1);
+      transition: transform .25s ease;
+    }
+
+    main{
+      margin-top:16px;
+      border:1px solid var(--line);
+      border-radius:18px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      padding:18px;
+    }
+
+    .screen{
+      display:none;
+    }
+    .screen.active{display:block}
+
+    .center{
+      display:grid;
+      place-items:center;
+      min-height: 52vh;
+      gap:14px;
+      text-align:center;
+      padding:16px;
+    }
+    .big{
+      font-size:38px;
+      font-weight:900;
+      letter-spacing:.3px;
+      margin:0;
+    }
+    .desc{
+      max-width: 720px;
+      color: var(--muted);
+      margin: 0 auto;
+      line-height:1.5;
+    }
+
+    .btnRow{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px}
+    button{
+      border:1px solid #2d4180;
+      background:#0b1430;
+      color:var(--text);
+      padding:12px 14px;
+      border-radius:14px;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+    }
+    button:hover{background:#10204a;border-color:#3d58a8}
+    button:active{transform: translateY(1px) scale(0.99)}
+    .primary{background:#132a63}
+    .primary:hover{background:#173378}
+    .danger{border-color:#6b2541;background:#2b0f1b}
+    .danger:hover{background:#3a1222}
+
+    .gameGrid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      align-items:stretch;
+    }
+    @media (max-width: 860px){
+      .gameGrid{grid-template-columns:1fr}
+      .status{display:none}
+    }
+
+    .eventCard{
+      border:1px solid #2a3a73;
+      border-radius:16px;
+      padding:16px;
+      background: #0b1430aa;
+      min-height: 280px;
+    }
+    .eventTitle{
+      font-size:22px;
+      margin:0 0 8px 0;
+      font-weight:900;
+    }
+    .eventMeta{
+      display:flex; gap:10px; flex-wrap:wrap;
+      color: var(--muted);
+      font-size:12px;
+      margin-bottom:12px;
+    }
+    .pill{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid #2a3a73;
+      background:#0f1b3a;
+    }
+
+    .choices{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+    .choiceBtn{
+      text-align:left;
+      padding:14px 14px;
+      background:#0e1a39;
+    }
+    .choiceBtn small{
+      display:block;
+      color: var(--muted);
+      font-weight:600;
+      margin-top:4px;
+    }
+
+    .sideCard{
+      border:1px solid #2a3a73;
+      border-radius:16px;
+      padding:16px;
+      background:#0b1430aa;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      min-height: 280px;
+    }
+    .stat{
+      display:flex; justify-content:space-between; align-items:baseline;
+      padding:10px 12px;
+      border:1px solid #2a3a73;
+      border-radius:14px;
+      background:#0f1b3a;
+    }
+    .stat b{font-size:18px}
+    .hint{
+      margin-top:auto;
+      color: var(--muted);
+      font-size:12px;
+      line-height:1.45;
+      border-top:1px dashed #2a3a73;
+      padding-top:10px;
+    }
+
+    .toast{
+      margin-top:12px;
+      font-weight:900;
+      font-size:14px;
+      min-height:20px;
+    }
+    .toast.good{color:var(--good)}
+    .toast.bad{color:var(--bad)}
+    .toast.neutral{color:var(--warn)}
+    footer{
+      text-align:center;
+      color:#a9b7ff99;
+      font-size:11px;
+      margin-top:12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="skyline">
+    <div class="buildings"></div>
+    <div class="eiffel"></div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>SAVE PARIS — 60s Challenge</h1>
+        <div class="sub">Fast decisions. No tutorials. Can you keep the city stable?</div>
+      </div>
+
+      <div class="hud">
+        <div class="status">
+          <div class="lab">City Status</div>
+          <div class="bar"><div id="statusBar"></div></div>
+        </div>
+        <div class="timer">
+          <div class="num" id="timeLeft">60</div>
+          <div class="lab">seconds</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- START SCREEN -->
+      <section class="screen active" id="startScreen">
+        <div class="center">
+          <p class="big">🗼 Save Paris.</p>
+          <p class="desc">
+            You have <b>60 seconds</b>. Crises will appear randomly.
+            Pick the best action fast. Wrong choices reduce City Status.
+          </p>
+          <div class="btnRow">
+            <button class="primary" id="startBtn">START</button>
+            <button id="howBtn">HOW IT WORKS</button>
+          </div>
+          <p class="desc" id="howText" style="display:none;">
+            • Each crisis has 3 choices. <br/>
+            • Correct choice: +1 score, boosts status. <br/>
+            • Wrong choice: -1 score, status drops. <br/>
+            • Build a streak to recover faster. <br/>
+            • End when time hits 0 OR scenarios are finished.
+          </p>
+        </div>
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section class="screen" id="gameScreen">
+        <div class="gameGrid">
+          <div class="eventCard">
+            <div class="eventMeta">
+              <span class="pill" id="categoryPill">Category</span>
+              <span class="pill" id="difficultyPill">Pressure: Medium</span>
+              <span class="pill" id="locationPill">Paris</span>
+            </div>
+            <h2 class="eventTitle" id="eventTitle">Event title</h2>
+            <p class="desc" id="eventDesc" style="text-align:left; max-width:none;">
+              Event description here.
+            </p>
+
+            <div class="choices" id="choices"></div>
+
+            <div class="toast neutral" id="toast"></div>
+          </div>
+
+          <div class="sideCard">
+            <div class="stat"><span>Score</span><b id="score">0</b></div>
+            <div class="stat"><span>Streak</span><b id="streak">0</b></div>
+            <div class="stat"><span>City Status</span><b id="statusNum">100</b></div>
+            <div class="hint" id="hint">
+              Tip: Don’t overthink. Make a decision and move on.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- END SCREEN -->
+      <section class="screen" id="endScreen">
+        <div class="center">
+          <p class="big" id="endTitle">Result</p>
+          <p class="desc" id="endDesc">Result description</p>
+          <div class="btnRow">
+            <button class="primary" id="againBtn">PLAY AGAIN</button>
+            <button class="danger" id="resetBtn">RESET</button>
+          </div>
+          <footer>Offline mini-game for a French Tech booth — HTML/CSS/JS</footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+(() => {
+  // ---------------------------
+  // Helpers: shuffle + tiny sounds (NO UI changes)
+  function shuffleArray(array){
+    for(let i = array.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+
+  let _audioCtx;
+  function beep(type="success"){
+    try{
+      _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = _audioCtx;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+
+      // success: higher/shorter, danger: lower/longer
+      const freq = (type === "success") ? 880 : 220;
+      const dur  = (type === "success") ? 0.10 : 0.18;
+
+      o.type = "sine";
+      o.frequency.value = freq;
+
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+
+      o.connect(g);
+      g.connect(ctx.destination);
+
+      o.start();
+      o.stop(ctx.currentTime + dur);
+    }catch(e){
+      // if browser blocks sound, ignore silently
+    }
+  }
+
+  // ---------------------------
+  // Game data (10 scenarios, no repeats per run)
+  // Each event has ONE correct action, but choices will be shuffled every time it's shown.
+  const EVENTS = [
+    {
+      category: "Traffic",
+      pressure: "Medium",
+      title: "🚦 Traffic Jam Detected!",
+      desc: "Multiple intersections are stuck. Drivers are piling up fast.",
+      hint: "Smart signaling is faster than closing roads.",
+      story: "An AI traffic-control pilot around central Paris detects gridlock patterns and asks you for a quick intervention.",
+      choices: [
+        { text: "Activate smart traffic lights (adaptive timing)", sub:"Reduce congestion quickly", ok:true },
+        { text: "Close the main roads immediately", sub:"Creates chaos in other streets", ok:false },
+        { text: "Do nothing and wait", sub:"The jam grows uncontrollably", ok:false }
+      ]
+    },
+    {
+      category: "Transport",
+      pressure: "High",
+      title: "🚄 Metro Delay Escalating!",
+      desc: "A train is blocked. If you don’t react, the line will collapse.",
+      hint: "Rerouting beats stopping everything.",
+      story: "A signaling issue on a busy metro line is slowing trains — one bad call can cascade citywide.",
+      choices: [
+        { text: "Reroute trains to alternate tracks", sub:"Keep the line moving", ok:true },
+        { text: "Stop all trains on the network", sub:"Safe but disastrous for the city", ok:false },
+        { text: "Manual fix only (no system action)", sub:"Too slow under pressure", ok:false }
+      ]
+    },
+    {
+      category: "Cyber",
+      pressure: "High",
+      title: "🔐 Cyber Attack Attempt!",
+      desc: "Suspicious activity is hitting the city dashboard systems.",
+      hint: "Isolate first, then investigate.",
+      story: "A monitoring console shows abnormal login bursts — could be a coordinated attempt to hijack systems.",
+      choices: [
+        { text: "Isolate the affected network segment", sub:"Contain the threat", ok:true },
+        { text: "Ignore it — probably nothing", sub:"Bad idea", ok:false },
+        { text: "Restart everything immediately", sub:"May worsen the situation", ok:false }
+      ]
+    },
+    {
+      category: "Energy",
+      pressure: "Medium",
+      title: "⚡ Power Grid Instability!",
+      desc: "Demand is spiking. You need a quick balancing action.",
+      hint: "Load balancing prevents outages.",
+      story: "EV charging surges after an event. The grid needs a smart balancing move before breakers trip.",
+      choices: [
+        { text: "Shift load + activate backup reserves", sub:"Stabilize the grid", ok:true },
+        { text: "Cut power to random districts", sub:"Angry Paris 😅", ok:false },
+        { text: "Wait for demand to drop", sub:"Risk a blackout", ok:false }
+      ]
+    },
+    {
+      category: "Public Safety",
+      pressure: "Low",
+      title: "📷 Camera Network Overload!",
+      desc: "Too many camera streams are choking the system.",
+      hint: "Prioritize critical areas first.",
+      story: "A big crowd near a landmark increases camera demand, and the system starts dropping frames.",
+      choices: [
+        { text: "Prioritize critical zones + compress streams", sub:"Keep visibility where it matters", ok:true },
+        { text: "Turn off all cameras", sub:"No visibility at all", ok:false },
+        { text: "Add more streams anyway", sub:"Overload gets worse", ok:false }
+      ]
+    },
+    {
+      category: "Weather",
+      pressure: "Medium",
+      title: "🌧️ Sudden Storm Alert!",
+      desc: "Sensors detect heavy rain approaching. Flood risk rises.",
+      hint: "Preventive action beats emergency pumping.",
+      story: "Smart weather sensors flag an intense rainfall front. You can prevent chaos with early actions.",
+      choices: [
+        { text: "Open drainage protocols + reroute traffic", sub:"Reduce flood impact", ok:true },
+        { text: "Wait until floods happen", sub:"Too late", ok:false },
+        { text: "Shut down transport completely", sub:"Overreaction", ok:false }
+      ]
+    },
+    {
+      category: "Health Tech",
+      pressure: "High",
+      title: "🚑 Emergency Calls Spike!",
+      desc: "Dispatch systems are overloaded. Response time is slipping.",
+      hint: "Triage + smart routing saves minutes.",
+      story: "A heatwave causes a sudden rise in medical calls. The dispatch AI needs your decision fast.",
+      choices: [
+        { text: "Enable AI triage + dynamic ambulance routing", sub:"Prioritize the most urgent cases", ok:true },
+        { text: "Send ambulances first-come-first-served", sub:"Not optimal under pressure", ok:false },
+        { text: "Pause dispatch to “reset the queue”", sub:"Costs precious time", ok:false }
+      ]
+    },
+    {
+      category: "Aviation",
+      pressure: "Medium",
+      title: "🛰️ Drone Zone Conflict!",
+      desc: "A delivery drone corridor conflicts with a restricted area update.",
+      hint: "Geofencing update is the clean fix.",
+      story: "A last-minute restriction appears over a sensitive area. Drones must be updated instantly.",
+      choices: [
+        { text: "Push a geofencing update + reroute drones", sub:"Keeps operations safe", ok:true },
+        { text: "Ignore the restriction for 5 minutes", sub:"Risky and illegal", ok:false },
+        { text: "Ground all drones citywide", sub:"Overkill", ok:false }
+      ]
+    },
+    {
+      category: "Data",
+      pressure: "Medium",
+      title: "📡 Sensor Data Glitch!",
+      desc: "City sensors are reporting impossible numbers. Decisions may be wrong.",
+      hint: "Validate and fall back to trusted sources.",
+      story: "A sensor cluster starts sending nonsense values. You must stop bad data from driving the dashboard.",
+      choices: [
+        { text: "Validate data + switch to backup feeds", sub:"Prevents bad decisions", ok:true },
+        { text: "Average everything and hope it works", sub:"Still polluted data", ok:false },
+        { text: "Disable the whole dashboard", sub:"You lose visibility", ok:false }
+      ]
+    },
+    {
+      category: "Security",
+      pressure: "High",
+      title: "🚨 Smart Access Breach!",
+      desc: "A building access system shows repeated failed entries across multiple doors.",
+      hint: "Lock down locally, not globally.",
+      story: "A smart-building network detects suspicious access attempts. One wrong move can lock out everyone.",
+      choices: [
+        { text: "Lock affected doors + require MFA for all access", sub:"Contain while keeping operations running", ok:true },
+        { text: "Unlock all doors to avoid blocking staff", sub:"Extremely unsafe", ok:false },
+        { text: "Cut power to the entire building", sub:"Creates bigger emergencies", ok:false }
+      ]
+    },
+  ];
+
+  // ----- UI refs
+  const startScreen = document.getElementById("startScreen");
+  const gameScreen  = document.getElementById("gameScreen");
+  const endScreen   = document.getElementById("endScreen");
+
+  const startBtn = document.getElementById("startBtn");
+  const howBtn = document.getElementById("howBtn");
+  const howText = document.getElementById("howText");
+
+  const timeLeftEl = document.getElementById("timeLeft");
+  const statusBar = document.getElementById("statusBar");
+
+  const categoryPill = document.getElementById("categoryPill");
+  const difficultyPill = document.getElementById("difficultyPill");
+  const locationPill = document.getElementById("locationPill");
+
+  const eventTitle = document.getElementById("eventTitle");
+  const eventDesc  = document.getElementById("eventDesc");
+  const choicesEl  = document.getElementById("choices");
+  const toastEl    = document.getElementById("toast");
+  const hintEl     = document.getElementById("hint");
+
+  const scoreEl = document.getElementById("score");
+  const streakEl = document.getElementById("streak");
+  const statusNumEl = document.getElementById("statusNum");
+
+  const endTitle = document.getElementById("endTitle");
+  const endDesc  = document.getElementById("endDesc");
+  const againBtn = document.getElementById("againBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  // ----- Game state
+  let timeLeft = 60;
+  let timerId = null;
+  let score = 0;
+  let streak = 0;
+  let cityStatus = 100;
+  let currentEvent = null;
+  let locked = false;
+
+  // NEW: non-repeating deck of scenarios
+  let deck = []; // holds indexes of EVENTS not yet used
+
+  // ----- Helpers
+  function show(screen){
+    [startScreen, gameScreen, endScreen].forEach(s => s.classList.remove("active"));
+    screen.classList.add("active");
+  }
+
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+  function setToast(text, kind){
+    toastEl.textContent = text;
+    toastEl.classList.remove("good","bad","neutral");
+    toastEl.classList.add(kind);
+  }
+
+  function updateHud(){
+    timeLeftEl.textContent = timeLeft;
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+    statusNumEl.textContent = cityStatus;
+
+    const scale = cityStatus / 100; // 0..1
+    statusBar.style.transform = `scaleX(${scale})`;
+  }
+
+  // NEW: build a fresh shuffled deck (10 scenarios, no repeats)
+  function resetDeck(){
+    deck = Array.from({length: EVENTS.length}, (_, i) => i);
+    shuffleArray(deck);
+  }
+
+  // NEW: draw next scenario; if none left -> end game
+  function pickEvent(){
+    if(deck.length === 0){
+      endGame(true); // finished scenarios
+      return;
+    }
+    const idx = deck.pop();
+    currentEvent = EVENTS[idx];
+  }
+
+  function renderEvent(){
+    if(!currentEvent) return;
+
+    categoryPill.textContent = currentEvent.category;
+    difficultyPill.textContent = `Pressure: ${currentEvent.pressure}`;
+    locationPill.textContent = "Paris";
+
+    eventTitle.textContent = currentEvent.title;
+
+    // keep the same UI — just show the normal desc (story is for you)
+    eventDesc.textContent  = currentEvent.desc;
+
+    hintEl.textContent     = "Tip: " + currentEvent.hint;
+
+    // NEW: shuffle choices so correct answer is NOT always A
+    const randomizedChoices = currentEvent.choices.map(c => ({...c}));
+    shuffleArray(randomizedChoices);
+
+    choicesEl.innerHTML = "";
+    randomizedChoices.forEach((c, i) => {
+      const btn = document.createElement("button");
+      btn.className = "choiceBtn";
+      btn.innerHTML = `<b>${String.fromCharCode(65+i)}.</b> ${c.text}<small>${c.sub}</small>`;
+      btn.addEventListener("click", () => handleChoice(c.ok));
+      choicesEl.appendChild(btn);
+    });
+
+    setToast(`Scenario left: ${deck.length + 1} / ${EVENTS.length}`, "neutral");
+  }
+
+  function handleChoice(isCorrect){
+    if(locked) return;
+    locked = true;
+
+    if(isCorrect){
+      score += 1;
+      streak += 1;
+      cityStatus = clamp(cityStatus + (6 + Math.min(streak, 5)), 0, 100);
+      setToast("✅ Correct! Paris stabilizes.", "good");
+      beep("success");
+    } else {
+      score -= 1;
+      streak = 0;
+      cityStatus = clamp(cityStatus - 14, 0, 100);
+      setToast("❌ Wrong! The city gets worse.", "bad");
+      beep("danger");
+    }
+
+    updateHud();
+
+    setTimeout(() => {
+      locked = false;
+      if(timeLeft > 0){
+        pickEvent();      // may end the game if deck finished
+        renderEvent();
+      }
+    }, 650);
+  }
+
+  function startGame(){
+    timeLeft = 60;
+    score = 0;
+    streak = 0;
+    cityStatus = 100;
+    locked = false;
+
+    resetDeck(); // NEW
+
+    updateHud();
+    show(gameScreen);
+
+    pickEvent();
+    renderEvent();
+
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      timeLeft -= 1;
+
+      // if scenarios finished, endGame() already handled by pickEvent()
+      if(timeLeft <= 0){
+        timeLeft = 0;
+        updateHud();
+        endGame(false);
+      } else {
+        cityStatus = clamp(cityStatus - 1, 0, 100);
+        updateHud();
+      }
+    }, 1000);
+  }
+
+  function endGame(finishedAllScenarios){
+  clearInterval(timerId);
+  timerId = null;
+  locked = true;
+
+  let title, desc;
+
+  // نفس العبارات القديمة بالضبط
+  if(score >= 7 && cityStatus >= 55){
+    title = "HERO OF PARIS 🏆";
+    desc  = `Incredible! Score: ${score}. City Status: ${cityStatus}/100. Paris survived thanks to your speed.`;
+  } else if(score >= 3){
+    title = "ALMOST SAVED 😅";
+    desc  = `Nice try! Score: ${score}. City Status: ${cityStatus}/100. Paris is shaken… but standing.`;
+  } else {
+    title = "PARIS IN CHAOS 💀";
+    desc  = `Oof… Score: ${score}. City Status: ${cityStatus}/100. Paris needs a new hero. Try again!`;
+  }
+
+  // إضافة بسيطة (اختيارية) لو تبين يوضح سبب النهاية بدون تغيير شكل
+  if(finishedAllScenarios){
+    desc += ` (All ${EVENTS.length} scenarios completed)`;
+  }
+
+  endTitle.textContent = title;
+  endDesc.textContent  = desc;
+
+  show(endScreen);
+}
+
+  
+
+  // ----- Buttons
+  startBtn.addEventListener("click", startGame);
+
+  howBtn.addEventListener("click", () => {
+    howText.style.display = (howText.style.display === "none") ? "block" : "none";
+  });
+
+  againBtn.addEventListener("click", startGame);
+
+  resetBtn.addEventListener("click", () => {
+    clearInterval(timerId);
+    timerId = null;
+    show(startScreen);
+  });
+
+  updateHud();
+})();
+</script>
+</body>
+</html>
